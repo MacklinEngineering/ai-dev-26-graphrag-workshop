@@ -96,10 +96,16 @@ def diagnose_connection(uri):
     try:
         with ssl.create_default_context().wrap_socket(sock, server_hostname=host):
             pass
+    except ssl.SSLCertVerificationError as error:
+        return (f"This computer doesn't trust Aura's security certificate "
+                f"({error.verify_message}). Usually its list of trusted "
+                "certificate authorities is out of date, or a company proxy is "
+                "inspecting traffic. Use the Codespace, or update this "
+                "computer's certificates.")
     except (ssl.SSLError, OSError):
-        return ("Something on this network is intercepting secure connections "
-                "(for example a company proxy or VPN). Use the Codespace or "
-                "another network.")
+        return ("The secure connection to Aura was cut off during setup. "
+                "Something on this network is blocking it. Use the Codespace "
+                "or another network.")
     finally:
         sock.close()
     return (f"The address {host} is reachable but the database isn't answering. "
