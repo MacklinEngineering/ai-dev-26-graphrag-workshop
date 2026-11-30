@@ -3,15 +3,23 @@
 
 import argparse
 import json
+import logging
 import os
+import socket
+import ssl
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from datetime import datetime, timezone
 
 from neo4j import GraphDatabase
 from neo4j.exceptions import AuthError, ServiceUnavailable
+
+# The driver's own log lines are confusing for attendees; connect() explains
+# failures in plain English instead.
+logging.getLogger("neo4j").addHandler(logging.NullHandler())
 
 from queries import (
     BASELINE_QUERY,
@@ -46,6 +54,8 @@ def connect():
             "Your Aura connection details are missing. Paste the contents of "
             "your Aura credentials file into starter/.env, save, and try again."
         )
+    if urllib.parse.urlparse(uri).scheme not in ("neo4j+s", "neo4j", "bolt+s", "bolt"):
+        sys.exit(f"Can't reach your Aura instance. {diagnose_connection(uri)}")
     driver = GraphDatabase.driver(
         uri, auth=(os.environ["NEO4J_USERNAME"], os.environ["NEO4J_PASSWORD"])
     )
@@ -57,13 +67,44 @@ def connect():
             "Aura rejected the username or password. Check NEO4J_USERNAME and "
             "NEO4J_PASSWORD in starter/.env match your credentials file."
         )
-    except ServiceUnavailable:
+    except ServiceUnavailable as error:
         driver.close()
-        sys.exit(
-            "Can't reach your Aura instance. Wait until it shows Running in the "
-            "Aura console, check NEO4J_URI in starter/.env, then try again."
-        )
+        sys.exit(f"Can't reach your Aura instance. {diagnose_connection(uri)}\n"
+                 f"(Driver said: {error})")
     return driver
+
+
+def diagnose_connection(uri):
+    """Work out why the instance is unreachable: address, port, or TLS."""
+    parsed = urllib.parse.urlparse(uri)
+    host, port = parsed.hostname, parsed.port or 7687
+    if not host or parsed.scheme not in ("neo4j+s", "neo4j", "bolt+s", "bolt"):
+        return ("NEO4J_URI in starter/.env doesn't look like an Aura address (it "
+                "starts with neo4j+s://). Copy it exactly from your credentials "
+                "file.")
+    try:
+        socket.getaddrinfo(host, port)
+    except socket.gaierror:
+        return (f"The address {host} doesn't exist. Copy NEO4J_URI exactly from "
+                "your credentials file, and check the instance wasn't deleted. "
+                "A brand-new instance can take a minute or two to appear.")
+    try:
+        sock = socket.create_connection((host, port), timeout=10)
+    except OSError:
+        return (f"This network is blocking port {port}, which Aura needs. Run the "
+                "workshop in the Codespace, or turn off any VPN or switch networks.")
+    try:
+        with ssl.create_default_context().wrap_socket(sock, server_hostname=host):
+            pass
+    except (ssl.SSLError, OSError):
+        return ("Something on this network is intercepting secure connections "
+                "(for example a company proxy or VPN). Use the Codespace or "
+                "another network.")
+    finally:
+        sock.close()
+    return (f"The address {host} is reachable but the database isn't answering. "
+            "Check the instance shows Running in the Aura console (free instances "
+            "pause when idle; select Resume), wait a minute, and try again.")
 
 
 CASES = ("S-001", "S-002", "S-003")
