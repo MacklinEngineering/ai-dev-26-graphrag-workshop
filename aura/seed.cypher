@@ -42,21 +42,21 @@ CREATE
   (policyV1:PolicyVersion:AI_DEV26_WORKSHOP {
     id: 'refund-v1', planId: 'plus', version: 1,
     effectiveFrom: date('2025-01-01'), effectiveTo: date('2025-07-01'),
-    refundDays: 30
+    refundDays: 14
   }),
   (policyV2:PolicyVersion:AI_DEV26_WORKSHOP {
     id: 'refund-v2', planId: 'plus', version: 2,
     effectiveFrom: date('2025-07-01'), effectiveTo: date('9999-12-31'),
-    refundDays: 14
+    refundDays: 30
   }),
   (passageV1:Passage:AI_DEV26_WORKSHOP {
     id: 'passage-v1',
-    text: 'Plus-plan electronics bought before July 2025 may be returned within 30 days.',
+    text: 'Plus-plan electronics bought before July 2025 may be returned within 14 days.',
     embedding: [0.60, 0.80, 0.00]
   }),
   (passageV2:Passage:AI_DEV26_WORKSHOP {
     id: 'passage-v2',
-    text: 'Plus-plan electronics may be returned within 14 days. Agreement exclusions still apply.',
+    text: 'Plus-plan electronics may be returned within 30 days. Agreement exclusions still apply.',
     embedding: [0.00, 1.00, 0.00]
   }),
   (sourceV1:Source:AI_DEV26_WORKSHOP {
