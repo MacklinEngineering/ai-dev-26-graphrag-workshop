@@ -1,0 +1,10 @@
+{
+  "name": "AI Dev 26 GraphRAG Workshop",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "postCreateCommand": "pip install -r starter/requirements.txt && ([ -f starter/.env ] || cp starter/.env.example starter/.env)",
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["starter/README.md"]
+    }
+  }
+}
